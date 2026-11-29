@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en" data-bs-theme="dark" data-accent="cyan">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Encrypt files inside images directly from your web browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src data:; frame-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Image Encrypter - Encrypt and hide your files inside images</title>
+  <link id="site-icon" rel="icon" href="img/icon.png">
+  <link id="bootstrap-css" rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/space-mono.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="site-nav container-fluid">
+      <a class="brand" href="#home"><span class="brand-name">Image Encrypter</span><span class="brand-separator" aria-hidden="true"> |</span> <span class="brand-tagline">Hide your secret files</span></a>
+      <button class="control menu-button" type="button" data-bs-toggle="offcanvas" data-bs-target="#site-menu" aria-label="Open menu" aria-controls="site-menu" aria-expanded="false"><span class="hamburger" aria-hidden="true"></span></button>
+    </div>
+  </header>
+
+  <div class="offcanvas offcanvas-end menu-drawer" tabindex="-1" id="site-menu" aria-labelledby="menu-title">
+    <div class="offcanvas-header">
+      <h2 class="offcanvas-title" id="menu-title">Menu</h2>
+      <button class="control close-button" type="button" data-bs-dismiss="offcanvas" aria-label="Close menu">×</button>
+    </div>
+    <nav class="offcanvas-body drawer-nav" aria-label="Menu navigation">
+      <a href="#home" data-page="home">Home</a>
+      <a href="#about" data-page="about">About</a>
+      <a href="#download" data-page="download">Download</a>
+      <a href="#extract" data-page="extract">Extract / Decrypt</a>
+      <a href="#contact" data-page="contact">Contact</a>
+      <hr class="drawer-divider">
+      <a href="https://github.com/x87e/image-encrypter" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+    </nav>
+  </div>
+
+  <main class="container site-main">
+    <section id="home" class="home-layout" data-view>
+      <section class="panel cover-panel" aria-labelledby="cover-heading">
+        <div class="panel-heading"><h1 id="cover-heading" tabindex="-1">Choose a cover image:</h1><span id="cover-dimensions" class="meta"></span></div>
+        <div class="cover-stage"><canvas id="cover" role="img" aria-label="Cover image preview"></canvas></div>
+        <div class="cover-actions">
+          <div class="button-group">
+            <button class="control" id="choose-cover" type="button">Choose image</button>
+            <button class="control" id="generate-cover" type="button">Generate shapes</button>
+            <button class="control" id="use-text" type="button" aria-expanded="false" aria-controls="cover-text-editor">Use text</button>
+          </div>
+          <span class="meta file-meta" id="cover-name"></span>
+        </div>
+        <input id="cover-input" type="file" accept="image/*" hidden>
+        <div class="cover-text-editor" id="cover-text-editor" hidden>
+          <label for="cover-text">Cover text</label>
+          <textarea id="cover-text" rows="2" maxlength="240">PRIVATE COPY</textarea>
+        </div>
+        <p id="cover-status" class="status inline-status" role="status" hidden></p>
+      </section>
+
+      <div class="home-settings">
+        <section class="panel" aria-labelledby="file-heading">
+          <div class="panel-heading"><h2 id="file-heading">File to hide</h2></div>
+          <div class="panel-body">
+            <div class="file-info"><span class="file-icon" aria-hidden="true"></span><div class="file-meta">
+              <p id="payload-name" class="file-name">No file selected</p>
+              <p id="payload-size" class="meta">Choose any file that fits.</p>
+            </div></div>
+            <button class="control" id="choose-payload" type="button">Choose file</button>
+            <input type="file" id="payload-input" hidden>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="encryption-heading">
+          <div class="panel-heading"><h2 id="encryption-heading">Encryption</h2><span class="meta" id="encryption-type">AES-256-GCM</span></div>
+          <div class="panel-body">
+            <label class="switch-label"><span>Encrypt the hidden file</span><input class="switch" id="encrypt" type="checkbox" role="switch" checked></label>
+            <div id="passphrase-fields" class="passphrase-fields">
+              <label class="visually-hidden" for="passphrase">Encryption passphrase</label>
+              <input id="passphrase" type="password" placeholder="Enter a passphrase" autocomplete="off" autocapitalize="off" spellcheck="false" minlength="8" maxlength="256" aria-describedby="passphrase-hint">
+              <p class="fine" id="passphrase-hint">Use 8 characters or more.</p>
+            </div>
+            <p class="fine" id="unencrypted-note" hidden>Anyone with an extractor can recover the hidden file.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="options-heading">
+          <div class="panel-heading"><h2 id="options-heading">Image options</h2></div>
+          <div class="panel-body">
+            <div class="detail-control">
+              <label for="detail">Allow more pixel changes</label>
+              <input id="detail" type="range" min="1" max="4" step="1" value="1" aria-valuetext="Preserve detail" aria-describedby="capacity-value capacity-note">
+              <div class="detail-steps" aria-hidden="true">
+                <span data-detail-label="Preserve detail" data-active>Detail</span>
+                <span data-detail-label="Low">Low</span>
+                <span data-detail-label="Medium">Medium</span>
+                <span data-detail-label="High">High</span>
+              </div>
+            </div>
+            <div class="capacity">
+              <div class="capacity-label"><label for="capacity-meter">Cover capacity</label><strong class="meta" id="capacity-value"></strong></div>
+              <progress id="capacity-meter" max="1" value="0"></progress>
+              <p class="fine" id="capacity-note" role="status" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="export-heading">
+          <div class="panel-heading"><h2 id="export-heading">Download</h2><span class="meta" id="png-size"></span></div>
+          <div class="panel-body">
+            <div class="export-buttons">
+              <button class="control primary" id="download-png" type="button" disabled>
+                <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>PNG
+              </button>
+              <span class="zip-control" title="The ZIP includes the encoded PNG and a single offline HTML file.">
+                <button class="control secondary" id="download-bundle" type="button" disabled>
+                  <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Zip
+                </button>
+              </span>
+              <button class="control secondary download-info-button" id="show-download-info" type="button" aria-label="Why download the ZIP?" aria-haspopup="dialog" aria-controls="download-info">
+                <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>
+              </button>
+            </div>
+            <p class="fine download-caption">Download the PNG or grab the source to decrypt offline anytime & anywhere.</p>
+            <p class="status" id="export-status" role="status" hidden></p>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="secondary-view" id="extract" data-view hidden>
+      <header class="page-heading"><div><h1 tabindex="-1">Extract / Decrypt</h1><p>Open an original exported PNG to recover the file inside.</p></div></header>
+      <section class="panel" aria-labelledby="extract-heading">
+        <div class="panel-heading"><h2 id="extract-heading">Encoded image</h2><span class="meta" id="extract-type"></span></div>
+        <div class="panel-body extract-controls">
+          <div class="button-group"><button class="control" id="choose-encoded" type="button">Choose encoded PNG</button><span class="meta file-meta" id="extract-name"></span></div>
+          <input type="file" id="encoded-input" accept=".png,image/png" hidden>
+          <div class="passphrase-fields" id="extract-passphrase-fields" hidden>
+            <label for="extract-passphrase">Passphrase</label>
+            <input id="extract-passphrase" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="256">
+          </div>
+          <div><button class="control primary" id="recover-file" type="button" disabled>Recover file</button></div>
+          <p class="status" id="extract-status" role="status" hidden></p>
+        </div>
+      </section>
+    </section>
+
+    <section class="secondary-view" id="about" data-view hidden>
+      <header class="page-heading"><div><h1 tabindex="-1">About</h1><p>Hide and recover files inside PNG images on your device.</p></div></header>
+      <section class="panel">
+        <div class="panel-heading"><h2>Hide a file</h2></div>
+        <div class="panel-body prose"><p>Choose an image or create a cover from shapes or text. Select a file and optionally encrypt it with a passphrase. Transparent covers are flattened onto a dark background.</p><p>The image dimensions and slider setting determine how much data fits. Higher settings make room for larger files and can make pixel changes more visible. When encryption is off, someone with an extractor can recover the file.</p></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h2>Recover a file</h2></div>
+        <div class="panel-body prose"><p>Open the exported PNG in <a href="#extract">Extract / Decrypt</a>. Use the same passphrase if you encrypted the file.</p><p>Keep the exported PNG unchanged and send it as a file when sharing. Cropping, resizing, or recompressing the image can break recovery.</p></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h2>Encryption and privacy</h2></div>
+        <div class="panel-body prose">
+          <p>This tool is designed for everyday private sharing with friends and family. Encryption requires at least eight characters. Share your passphrase separately from the PNG.</p>
+          <p>Anyone with a copy of the PNG can try guesses offline. A longer, randomly generated passphrase is harder to guess. Use a dedicated secure-sharing tool for highly sensitive files.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="secondary-view" id="download" data-view hidden>
+      <header class="page-heading"><div><h1 tabindex="-1">Download</h1><p>Keep a local copy of Online Image Encrypter.</p></div></header>
+      <section class="panel">
+        <div class="panel-heading"><h2>Website source</h2></div>
+        <div class="panel-body prose">
+          <p>Get the full website source from <a href="https://github.com/x87e/image-encrypter" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+          <p>To save an encoded image with a single offline HTML file, choose <strong>Zip</strong> on <a href="#home">Home</a>.</p>
+        </div>
+      </section>
+    </section>
+
+    <section class="secondary-view" id="contact" data-view hidden>
+      <header class="page-heading"><div><h1 tabindex="-1">Contact</h1><p>Contact details will be added here.</p></div></header>
+    </section>
+  </main>
+
+  <dialog class="panel download-info" id="download-info" aria-labelledby="download-info-heading">
+    <div class="panel-heading"><h2 id="download-info-heading">Why download the ZIP?</h2></div>
+    <div class="panel-body prose">
+      <p>The ZIP contains your encoded PNG and one HTML file for quick offline encryption or decryption.</p>
+      <p>Extract the ZIP, open <code>index.html</code> in your browser, then choose <strong>Extract / Decrypt</strong> and select the bundled PNG.</p>
+      <p>Keep the original PNG unchanged. If you encrypted the file, save the passphrase separately. You’ll need it to recover the file.</p>
+      <p>Get the full website source from <a href="https://github.com/x87e/image-encrypter" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
+      <form method="dialog"><button class="control" type="submit" autofocus>Close</button></form>
+    </div>
+  </dialog>
+
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" aria-live="polite" aria-atomic="true">
+    <div class="toast zip-notice" id="zip-notice" data-bs-delay="9000">
+      <div class="toast-header">
+        <strong class="me-auto">Offline ZIP ready</strong>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body">
+        <p>Open the single HTML file in the ZIP to encrypt or decrypt offline.</p>
+        <p><a href="https://github.com/x87e/image-encrypter" target="_blank" rel="noopener noreferrer">Get the full website source on GitHub</a>.</p>
+      </div>
+    </div>
+  </div>
+
+  <noscript><p class="container">Enable JavaScript to use Online Image Encrypter.</p></noscript>
+  <script id="bootstrap-js" src="js/bootstrap.bundle.min.js"></script>
+  <script src="js/file-format.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
