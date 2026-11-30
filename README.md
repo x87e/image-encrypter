@@ -22,7 +22,7 @@ Don't edit the newly generated .png file after binding an image inside it.
 
 ## Additional info
 
-* The full website source is stored online at https://github.com/x87e/image-encrypter.
+* The website is online at https://x87e.github.io/image-encrypter/.
 
 * If you edit the website source, run python build.py to regenerate InlineSource/index.html. 
 
